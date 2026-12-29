@@ -1,0 +1,13 @@
+import TreeSitter
+import Process
+
+~ builds a one-function grammar library with the C compiler; its ABI version (99) is newer than this tree-sitter reads
+define function main(): {
+    let cc = Process.which("cc")
+    if cc === None: { cc = Process.which("gcc") }
+    if cc === None: { cc = Process.which("clang") }
+    let _out, _err, code = Process.run([cc, "-shared", "-fPIC", "-o", "./libfake_abi.so", "fake_abi.c"])
+    println("compiled:", code)
+    try: { TreeSitter.Language("./libfake_abi.so") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { TreeSitter.Language("./libfake_abi.so", "other") } catch ValueError as e do: { println("ValueError:", e.message[:70]) }
+}

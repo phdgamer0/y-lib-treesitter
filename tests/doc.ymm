@@ -1,0 +1,180 @@
+import TreeSitter
+
+define function make_tree(text): {
+    ~ the parser, the language object and the tree all die at the end of this function; the node keeps what it needs
+    let lang = TreeSitter.Language("c")
+    let p = TreeSitter.Parser(lang)
+    let t = p.parse(text)
+    return t.root_node().named_child(0)
+}
+
+define function early_exit(): {
+    let lang = TreeSitter.Language("c")
+    let t = TreeSitter.Parser(lang).parse("int x;")
+    let n = t.root_node()
+    throw ValueError("left early: " + n.type())
+}
+
+define function main(): {
+    println("module:", TreeSitter.LANGUAGE_VERSION >= TreeSitter.MIN_LANGUAGE_VERSION, "c" is in TreeSitter.Language.available(), "lua" is in TreeSitter.Language.available())
+
+    ~ ---- languages
+    let c = TreeSitter.Language("c")
+    println("lang:", c.name(), c.abi_version(), c.symbol_count() > 100, c.symbol_id("function_definition", true) > 0, c.symbol_name(c.symbol_id("identifier", true)))
+    println("fields:", "declarator" is in c.field_names(), "function_definition" is in c.node_kinds(), "{" is in c.node_kinds(false), "{" is in c.node_kinds())
+    println("symbol type:", c.symbol_type(c.symbol_id("identifier", true)) === TreeSitter.SymbolType.REGULAR, c.symbol_type(c.symbol_id("{", false)) === TreeSitter.SymbolType.ANONYMOUS)
+    let lua = TreeSitter.Language("/usr/lib/libtree-sitter-lua.so")
+    println("by path:", lua.name(), TreeSitter.parse("lua", "local x = 1").root_node().sexp())
+    println("inline:", TreeSitter.Language("markdown-inline").name(), TreeSitter.parse("markdown", "# Title\n\ntext *em*\n").root_node().sexp())
+    try: { TreeSitter.Language("no-such-grammar") } catch FileNotFoundError as e do: { println("FileNotFoundError:", e.message[:52]) }
+    try: { TreeSitter.Language("/nonexistent/dir/libtree-sitter-x.so") } catch FileNotFoundError as e do: { println("FileNotFoundError:", e.message) }
+    try: { TreeSitter.Language("/usr/lib/libtree-sitter.so", "nothing") } catch ValueError as e do: { println("ValueError:", e.message[-72:]) }
+    try: { TreeSitter.Language("c; rm -rf") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { TreeSitter.Language("/usr/lib/libtree-sitter-lua.so", "bad name") } catch ValueError as e do: { println("ValueError:", e.message) }
+
+    ~ ---- parse, nodes
+    let p = TreeSitter.Parser(c)
+    println("parser:", p.language().name())
+    let src = "int add(int a, int b) { return a + b; }\nint x = 7; /* é */ int y;\n"
+    let t = p.parse(src)
+    let r = t.root_node()
+    println("root:", r.type(), r.child_count(), r.named_child_count(), r.is_named(), r.has_error(), t.has_error(), r.parent() === None)
+    println("points:", r.start_point(), r.end_point(), r.start_byte(), r.end_byte(), r.start_row(), r.start_column(), r.end_row(), r.end_column())
+    let f = r.named_child(0)
+    println("function:", f, f.kind_id() > 0, f.is_extra(), f.is_error(), f.is_missing(), f.grammar_type())
+    println("fields:", f.child_by_field("type").text(), f.child_by_field("declarator").text(), f.child_by_field("body").type(), f.child_by_field("nope2") if false else "-")
+    println("children:", [ch.type() for ch in f.children()], [ch.type() for ch in f.named_children()])
+    println("field names:", [f.field_name_of_child(i) for i in range(f.child_count())])
+    println("by field:", f.children_by_field("declarator"), f.has_field("body"), f.require_field("body").text())
+    let params = f.child_by_field("declarator").child_by_field("parameters")
+    println("params:", params.children_by_field("nothing_here") if false else [x.text() for x in params.named_children()], params.child(0).text(), params.child(0).is_named())
+    let nxt = f.next_named_sibling()
+    println("siblings:", nxt.type(), nxt.prev_sibling().type(), nxt.prev_named_sibling().equals(f), f.next_sibling().text()[:3], f.prev_sibling() === None, nxt.parent().equals(r), nxt.require_parent().type())
+    println("ids:", f.id() === r.child(0).id(), f.equals(r.child(0)), f.equals(nxt), f.id() === nxt.id())
+    println("range:", r.descendant_for_byte_range(4, 7), r.descendant_for_byte_range(4, 7, true).parent(), r.descendant_for_point_range(0, 4, 0, 7), f.sexp()[:40])
+    println("descendants:", length(f.descendants()), length(f.descendants(true)), f.descendants(true)[0], t.sexp()[:30], t.language().name())
+    println("text:", length(t.text()), t.slice(0, 3), r.text() === src)
+
+    ~ ---- bytes and characters: the comment holds a 2-byte character
+    let cm = r.descendant_for_byte_range(51, 59, true)
+    println("utf8:", cm.type(), cm.text(), cm.start_byte(), cm.end_byte(), cm.start_column(), cm.end_column(), t.char_column(1, cm.end_column()), t.char_offset(cm.end_byte()), t.byte_offset(t.char_offset(cm.end_byte())))
+    println("slice:", t.slice(cm.start_byte(), cm.end_byte()), t.slice(5, 5) === "")
+    try: { t.slice(55, 58) } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { t.char_offset(55) } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { t.slice(0, 9999) } catch IndexError as e do: { println("IndexError:", e.message) }
+    try: { t.byte_offset(9999) } catch IndexError as e do: { println("IndexError:", e.message) }
+    try: { t.char_column(9, 0) } catch IndexError as e do: { println("IndexError:", e.message) }
+    try: { r.child(99) } catch IndexError as e do: { println("IndexError:", e.message) }
+    try: { r.named_child(-1) } catch IndexError as e do: { println("IndexError:", e.message) }
+    try: { r.child_by_field("no_such_field") } catch KeyError as e do: { println("KeyError:", e.message[:60]) }
+    try: { f.require_field("nothing") } catch KeyError as e do: { println("KeyError:", e.message[:60]) }
+    try: { r.require_parent() } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { r.descendant_for_byte_range(5, 2) } catch ValueError as e do: { println("ValueError:", e.message) }
+
+    ~ ---- syntax errors do not raise
+    let bad = p.parse("int x = ;\nint y = 1\n")
+    println("errors:", bad.has_error(), bad.root_node().sexp())
+    let missing = [n for n in bad.root_node().descendants() if n.is_missing()]
+    println("missing:", [[n.type(), n.start_row(), n.is_named()] for n in missing], [n.type() for n in bad.root_node().descendants() if n.is_error()])
+    println("empty:", p.parse("").root_node().sexp(), p.parse("").root_node().child_count())
+
+    ~ ---- cursor
+    let cur = t.walk()
+    let names = []
+    let more = true
+    while more do: {
+        let n = cur.node()
+        if n.is_named() and cur.depth() <= 2: { names.append(f"{cur.depth()}:{cur.field_name()}:{n.type()}") }
+        if cur.goto_first_child(): { continue }
+        while true do: {
+            if cur.goto_next_sibling(): { break }
+            if not cur.goto_parent(): { more = false break }
+        }
+    }
+    println("walk:", names[:9], length(names))
+    let sub = f.walk()
+    println("sub:", sub.goto_first_child(), sub.node().type(), sub.goto_parent(), sub.goto_parent(), sub.depth(), sub.goto_last_child(), sub.node().type(), sub.goto_previous_sibling(), sub.node().type())
+    sub.reset(nxt)
+    println("reset:", sub.node().type(), sub.depth())
+    try: { sub.reset(TreeSitter.Parser(c).parse("int z;").root_node()) } catch ValueError as e do: { println("ValueError:", e.message) }
+
+    ~ ---- incremental parse
+    let t2 = p.reparse(t, 4, 7, "sum")
+    println("reparse:", t2.text()[:30], t2.root_node().named_child(0).child_by_field("declarator").text(), t2.changed_ranges(), t.text()[4:7])
+    let t3 = p.reparse(t, 0, 0, "void g(void) {}\n")
+    println("reparse insert:", t3.root_node().named_child_count(), t3.root_node().named_child(0).child_by_field("declarator").text(), t3.changed_ranges())
+    let t4 = p.reparse(t3, 0, length("void g(void) {}\n"), "")
+    println("reparse delete:", t4.text() === src, t4.sexp() === t.sexp(), t4.changed_ranges())
+    try: { p.reparse(t, 5, 3, "x") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { p.reparse(t, 0, 9999, "x") } catch IndexError as e do: { println("IndexError:", e.message) }
+    try: { p.reparse(t, 55, 58, "x") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { TreeSitter.Parser(lua).reparse(t, 0, 1, "x") } catch ValueError as e do: { println("ValueError:", e.message) }
+
+    ~ ---- queries
+    let q = TreeSitter.Query(c, "(function_definition declarator: (function_declarator declarator: (identifier) @name)) @fn (declaration declarator: (init_declarator declarator: (identifier) @var value: (number_literal) @val))")
+    println("query:", q.pattern_count(), q.capture_names())
+    println("captures:", q.captures(r))
+    for m in q.matches(r) do: { println("match:", m.pattern(), [x.name() + "=" + x.text()[:12] for x in m.captures()], m.capture("name"), m.has_capture("var"), m.nodes("fn")) }
+    println("range:", q.captures(r, 40), q.captures(r, 0, 20), length(q.captures(r, 0, 39)), q.captures(f))
+    try: { q.captures(r, 5, 2) } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { q.captures(r, 0, 9999) } catch IndexError as e do: { println("IndexError:", e.message) }
+    try: { q.matches(r)[0].capture("nope") } catch KeyError as e do: { println("KeyError:", e.message) }
+    try: { q.matches(r)[0].require_capture("var") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { q.captures(TreeSitter.parse("lua", "x = 1").root_node()) } catch ValueError as e do: { println("ValueError:", e.message) }
+
+    ~ predicates
+    let word = "(function_definition declarator: (function_declarator declarator: (identifier) @n (#eq? @n \"add\")))"
+    println("eq:", length(TreeSitter.Query(c, word).captures(r)), length(TreeSitter.Query(c, "((identifier) @i (#not-eq? @i \"a\"))").captures(r)), length(TreeSitter.Query(c, "((identifier) @i (#eq? @i \"a\"))").captures(r)))
+    println("match:", [x.text() for x in TreeSitter.Query(c, "((identifier) @i (#match? @i \"^[a-b]$\"))").captures(r)], [x.text() for x in TreeSitter.Query(c, "((identifier) @i (#not-match? @i \"^[b-z]\"))").captures(r)])
+    println("any-of:", [x.text() for x in TreeSitter.Query(c, "((identifier) @i (#any-of? @i \"x\" \"y\" \"nope\"))").captures(r)], length(TreeSitter.Query(c, "((identifier) @i (#not-any-of? @i \"x\" \"y\"))").captures(r)))
+    println("eq capture:", length(TreeSitter.Query(c, "(binary_expression left: (identifier) @l right: (identifier) @r (#eq? @l @r))").captures(r)), length(TreeSitter.Query(c, "(binary_expression left: (identifier) @l right: (identifier) @r (#not-eq? @l @r))").captures(r)))
+    println("utf8 match:", [x.text() for x in TreeSitter.Query(c, "((comment) @c (#match? @c \"é\"))").captures(r)], length(TreeSitter.Query(c, "((comment) @c (#eq? @c \"/* é */\"))").captures(r)))
+    let seq = TreeSitter.parse("c", "void f(void) { a(); b(); c(); }").root_node()
+    println("any:", [x.text() for x in TreeSitter.Query(c, "((compound_statement (expression_statement)+ @s) (#any-eq? @s \"b();\"))").captures(seq)], [x.text() for x in TreeSitter.Query(c, "((compound_statement (expression_statement)+ @s) (#eq? @s \"b();\"))").captures(seq)], [x.text() for x in TreeSitter.Query(c, "((compound_statement (expression_statement)+ @s) (#any-match? @s \"^c\"))").captures(seq)], [x.text() for x in TreeSitter.Query(c, "((compound_statement (expression_statement)+ @s) (#match? @s \"\\\\(\\\\);$\"))").captures(seq)])
+    println("directive:", length(TreeSitter.Query(c, "((identifier) @i (#set! priority 5))").captures(r)))
+    try: { TreeSitter.Query(c, "(function_definition") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { TreeSitter.Query(c, "(function_definition)\n(no_such_node) @x") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { TreeSitter.Query(c, "(function_definition nofield: (identifier))") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { TreeSitter.Query(c, "((identifier) @i (#frobnicate? @i \"x\"))") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { TreeSitter.Query(c, "((identifier) @i (#match? @i \"(\"))") } catch ValueError as e do: { println("ValueError:", e.message[:62]) }
+    try: { TreeSitter.Query(c, "((identifier) @i (#eq? @i))") } catch ValueError as e do: { println("ValueError:", e.message[:60]) }
+
+    ~ ---- lifetimes
+    let kept = make_tree("int survivor = 3;")
+    println("kept:", kept.type(), kept.text(), kept.parent().type(), kept.parent().text())
+    try: { early_exit() } catch ValueError as e do: { println("ValueError:", e.message) }
+    let tmp = TreeSitter.Language("c")
+    let pp = TreeSitter.Parser(tmp)
+    let qq = TreeSitter.Query(tmp, "(identifier) @i")
+    tmp.close()
+    println("lang closed:", tmp.closed(), pp.parse("int k;").root_node().sexp()[:30], qq.pattern_count())
+    try: { tmp.name() } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { TreeSitter.Parser(tmp) } catch ValueError as e do: { println("ValueError:", e.message) }
+    tmp.close()
+    let tt = pp.parse("int j = 1;")
+    let nn = tt.root_node().named_child(0)
+    let cc = tt.walk()
+    let qm = qq.matches(tt.root_node())[0]
+    tt.close()
+    println("tree closed:", tt.closed(), nn.text(), cc.node().type(), qm.capture("i").text())
+    try: { tt.root_node() } catch ValueError as e do: { println("ValueError:", e.message) }
+    tt.close()
+    nn.close()
+    println("node closed:", nn.closed(), cc.closed())
+    try: { nn.text() } catch ValueError as e do: { println("ValueError:", e.message) }
+    cc.close()
+    try: { cc.node() } catch ValueError as e do: { println("ValueError:", e.message) }
+    qq.close()
+    try: { qq.pattern_count() } catch ValueError as e do: { println("ValueError:", e.message) }
+    println("match after query closed:", qm.capture("i").text(), qm.pattern())
+    pp.close()
+    try: { pp.parse("x") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { TreeSitter.Node() } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { TreeSitter.Tree() } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { c.symbol_name(-1) } catch IndexError as e do: { println("IndexError:", e.message[:50]) }
+    try: { c.symbol_name(1) .foo() } catch Error as e do: { println(typeof(e)) }
+    try: { TreeSitter.Query(c, 5) } catch TypeError as e do: { println("TypeError:", e.message) }
+    let big = "int v" + "0123456789" * 3000 + ";"
+    println("long:", TreeSitter.parse("c", big).root_node().named_child(0).child_by_field("declarator").text()[:8])
+    println("done")
+}

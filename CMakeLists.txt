@@ -1,0 +1,22 @@
+cmake_minimum_required(VERSION 3.16)
+project(y-lib-treesitter CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(TREE_SITTER REQUIRED IMPORTED_TARGET tree-sitter>=0.25)
+pkg_check_modules(PCRE2 REQUIRED IMPORTED_TARGET libpcre2-8)
+# y-- source tree to compile against; yenv passes its installed toolchain
+set(YLANG_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../y---lang" CACHE PATH "y-- source directory")
+set(YLIB_KIT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../y-lib-kit" CACHE PATH "folder of ymmlib.hpp")
+add_library(y-treesitter SHARED module.cpp)
+# symbols come from the ymm process at load time
+if(APPLE)
+    target_link_options(y-treesitter PRIVATE -undefined dynamic_lookup)
+endif()
+# headers of others are system includes: only our own code is held to -Wall -Wextra
+target_include_directories(y-treesitter SYSTEM PRIVATE ${YLANG_DIR}/include ${YLANG_DIR}/include/ylang ${YLANG_DIR}/src ${YLIB_KIT_DIR})
+target_link_libraries(y-treesitter PRIVATE PkgConfig::TREE_SITTER PkgConfig::PCRE2 ${CMAKE_DL_LIBS})
+if(NOT MSVC)
+    target_compile_options(y-treesitter PRIVATE -Wall -Wextra)
+endif()

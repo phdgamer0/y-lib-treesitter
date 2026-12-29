@@ -1,0 +1,13 @@
+c translation_unit 2 2 false 31
+function_definition (0, 0) (0, 39) 0 39
+true true add(int a, int b) true false
+translation_unit true false add
+2 ["fn", "arg", "def"] ["def=add", "fn=add", "arg=1", "arg=2"]
+match 0 add 1
+match 0 add 1
+["1 function_definition 0", "1 function_definition 1"]
+int add(int a, int x) { return true [] true
+KeyError: TreeSitter.Node.require_field: the grammar has no field 'nothing' (Language.field_names() lists them)
+ValueError: TreeSitter.Node.require_parent: the root node has no parent
+FileNotFoundError: TreeSitter.Language: no installed gramma
+ValueError: TreeSitter.Query: syntax error at line 1, column 21: (function_definition

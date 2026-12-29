@@ -1,0 +1,95 @@
+module: true true true
+lang: c 15 true true identifier
+fields: true true true false
+symbol type: true true
+by path: lua (chunk local_declaration: (variable_declaration (assignment_statement (variable_list name: (identifier)) (expression_list value: (number)))))
+inline: markdown_inline (document (section (atx_heading (atx_h1_marker) heading_content: (inline)) (paragraph (inline))))
+FileNotFoundError: TreeSitter.Language: no installed grammar 'no-such-g
+FileNotFoundError: TreeSitter.Language: no grammar file '/nonexistent/dir/libtree-sitter-x.so'
+ValueError: he grammar name as the second argument if the file is named differently)
+ValueError: TreeSitter.Language: 'c; rm -rf' is not a grammar name (letters, digits, '_' and '-')
+ValueError: TreeSitter.Language: 'bad name' is not a grammar name (letters, digits, '_' and '-')
+parser: c
+root: translation_unit 4 4 true false false true
+points: (0, 0) (2, 0) 0 67 0 0 2 0
+function: Node(function_definition, 0..39) true false false false function_definition
+fields: int add(int a, int b) compound_statement -
+children: ["primitive_type", "function_declarator", "compound_statement"] ["primitive_type", "function_declarator", "compound_statement"]
+field names: ["type", "declarator", "body"]
+by field: [Node(function_declarator, 4..21)] true { return a + b; }
+params: ["int a", "int b"] ( false
+siblings: declaration function_definition true int true true translation_unit
+ids: true true false false
+range: Node(identifier, 4..7) Node(function_declarator, 4..21) Node(identifier, 4..7) (function_definition type: (primitive_ty
+descendants: 23 15 Node(primitive_type, 0..3) (translation_unit (function_de c
+text: 67 int true
+utf8: comment /* é */ 51 59 11 19 18 58 59
+slice: /* é */ true
+ValueError: TreeSitter.Tree.slice: byte offset 55 is inside a multi-byte character
+ValueError: TreeSitter.Tree.char_offset: byte offset 55 is inside a multi-byte character
+IndexError: TreeSitter.Tree.slice: end_byte 9999 is outside 0..67
+IndexError: TreeSitter.Tree.byte_offset: character offset 9999 is past the end of the text
+IndexError: TreeSitter.Tree.char_column: row 9 does not exist
+IndexError: TreeSitter.Node.child: index 99 is outside 0..4
+IndexError: TreeSitter.Node.named_child: index -1 is outside 0..4
+KeyError: TreeSitter.Node.child_by_field: the grammar has no field 'no
+KeyError: TreeSitter.Node.require_field: the grammar has no field 'not
+ValueError: TreeSitter.Node.require_parent: the root node has no parent
+ValueError: TreeSitter.Node.descendant_for_byte_range: start_byte is after end_byte
+errors: true (translation_unit (declaration type: (primitive_type) declarator: (init_declarator declarator: (identifier) value: (MISSING identifier))) (declaration type: (primitive_type) declarator: (init_declarator declarator: (identifier) value: (number_literal)) (MISSING ";")))
+missing: [["identifier", 0, true], [";", 1, false]] []
+empty: (translation_unit) 0
+walk: ["0:None:translation_unit", "1:None:function_definition", "2:type:primitive_type", "2:declarator:function_declarator", "2:body:compound_statement", "1:None:declaration", "2:type:primitive_type", "2:declarator:init_declarator", "1:None:comment"] 12
+sub: true primitive_type true false 0 true compound_statement true function_declarator
+reset: declaration 0
+ValueError: TreeSitter.TreeCursor.reset: the node is from another tree
+reparse: int sum(int a, int b) { return sum(int a, int b) [] add
+reparse insert: 5 g(void) [[0, 16]]
+reparse delete: true true []
+ValueError: TreeSitter.Parser.reparse: start_byte is after old_end_byte
+IndexError: TreeSitter.Parser.reparse: old_end_byte 9999 is outside 0..67
+ValueError: TreeSitter.Parser.reparse: an edit boundary is inside a multi-byte character
+ValueError: TreeSitter.Parser.reparse: the tree was parsed with another Language
+query: 2 ["name", "fn", "var", "val"]
+captures: [Capture(fn, int add(int a, int b) { return a + b; }), Capture(name, add), Capture(var, x), Capture(val, 7)]
+match: 0 ["fn=int add(int ", "name=add"] Node(identifier, 4..7) false [Node(function_definition, 0..39)]
+match: 1 ["var=x", "val=7"] None true []
+range: [Capture(var, x), Capture(val, 7)] [Capture(fn, int add(int a, int b) { return a + b; }), Capture(name, add)] 2 [Capture(fn, int add(int a, int b) { return a + b; }), Capture(name, add)]
+ValueError: TreeSitter.Query.captures: start_byte is after end_byte
+IndexError: TreeSitter.Query.captures: end_byte 9999 is outside 0..67
+KeyError: TreeSitter.Match.capture: the query has no capture 'nope'
+ValueError: TreeSitter.Match.require_capture: this match has no 'var' capture
+ValueError: TreeSitter.Query.captures: the node is from a tree of another Language
+eq: 1 5 2
+match: ["a", "b", "a", "b"] ["add", "a", "a"]
+any-of: ["x", "y"] 5
+eq capture: 0 2
+utf8 match: ["/* é */"] 1
+any: ["a();", "b();", "c();"] [] ["a();", "b();", "c();"] ["a();", "b();", "c();"]
+directive: 7
+ValueError: TreeSitter.Query: syntax error at line 1, column 21: (function_definition
+ValueError: TreeSitter.Query: unknown node type at line 2, column 2: (no_such_node) @x
+ValueError: TreeSitter.Query: unknown field name at line 1, column 22: (function_definition nofield: (identifier))
+ValueError: TreeSitter.Query: unsupported predicate #frobnicate? (pattern starting at line 1) (supported: #eq? #match? #any-of? with not- and any- forms)
+ValueError: TreeSitter.Query: bad regular expression in #match? (pattern s
+ValueError: TreeSitter.Query: #eq? needs a capture and a value (pattern 
+kept: declaration int survivor = 3; translation_unit int survivor = 3;
+ValueError: left early: translation_unit
+lang closed: true (translation_unit (declaration 1
+ValueError: Language is closed
+ValueError: Language is closed
+tree closed: true int j = 1; translation_unit j
+ValueError: Tree is closed
+node closed: true false
+ValueError: Node is closed
+ValueError: TreeCursor is closed
+ValueError: Query is closed
+match after query closed: j 0
+ValueError: Parser is closed
+TypeError: TreeSitter.Node: use Tree.root_node()
+TypeError: TreeSitter.Tree: use Parser.parse(text)
+IndexError: TreeSitter.Language.symbol_name: id -1 is outside 
+instance
+TypeError: TreeSitter.Query: argument 2 'source' must be str, got int
+long: v0123456
+done

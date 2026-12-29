@@ -1,0 +1,510 @@
+MODULE: TreeSitter
+PURPOSE: Incremental parsing with tree-sitter: Language, Parser, Tree, Node, TreeCursor and Query.
+
+Import:
+    import TreeSitter
+    import * from TreeSitter
+
+----------------------------------------------------------------------------
+FUNCTION: TreeSitter.parse(language: str, text: str) -> Tree
+    Load the installed grammar by name and parse text with it.
+
+----------------------------------------------------------------------------
+VALUE: TreeSitter.LANGUAGE_VERSION: int
+    The newest grammar ABI version this tree-sitter reads.
+
+----------------------------------------------------------------------------
+VALUE: TreeSitter.MIN_LANGUAGE_VERSION: int
+    The oldest grammar ABI version this tree-sitter reads.
+
+----------------------------------------------------------------------------
+ENUM: TreeSitter.SymbolType
+    The kind of a grammar symbol (Language.symbol_type). Members: REGULAR = 0, ANONYMOUS = 1, SUPERTYPE = 2, AUXILIARY = 3
+
+----------------------------------------------------------------------------
+CLASS: TreeSitter.Language
+    A loaded grammar. Offsets in every object of this module are UTF-8 bytes. It stays loaded while a Parser, Tree or Query uses it. Owns a resource: released by close(), by `delete`, or when the last reference dies.
+
+
+CONSTRUCTOR: TreeSitter.Language(source: str, grammar?: str) -> Language
+    Load an installed grammar by name ('c', 'lua', 'markdown_inline': the file libtree-sitter-<name>), or a grammar library by path. The symbol is tree_sitter_<name>; for a path the name comes from the file name unless grammar names it. Loading a library runs its code: load only grammars you trust.
+
+
+STATIC: Language.available() -> list[str]
+    The names of the grammars installed in the usual library folders, sorted.
+
+
+METHOD: Language.close() -> None
+    Release the resource now. Safe to call twice.
+
+
+METHOD: Language.closed() -> bool
+    True once the resource was released.
+
+
+METHOD: Language.name() -> str
+    The grammar's own name (from its metadata, else the name it was loaded by).
+
+
+METHOD: Language.abi_version() -> int
+    The grammar's ABI version.
+
+
+METHOD: Language.symbol_count() -> int
+    The number of node kinds (symbols), ids 0 .. count - 1.
+
+
+METHOD: Language.symbol_name(id: int) -> str
+    The name of the symbol with this id.
+
+
+METHOD: Language.symbol_id(name: str, named: bool) -> int
+    The id of a node kind by name (named: a named node, else an anonymous token); 0 when the grammar has none.
+
+
+METHOD: Language.symbol_type(id: int) -> int
+    A SymbolType value for the symbol id.
+
+
+METHOD: Language.field_names() -> list[str]
+    The names of the grammar's fields.
+
+
+METHOD: Language.node_kinds(named?: bool) -> list[str]
+    The distinct names of the node kinds; only the named ones unless named is false.
+
+----------------------------------------------------------------------------
+CLASS: TreeSitter.Parser
+    Turns text into a Tree with one Language. Owns a resource: released by close(), by `delete`, or when the last reference dies.
+
+
+CONSTRUCTOR: TreeSitter.Parser(language: Language) -> Parser
+    A parser for this Language.
+
+
+METHOD: Parser.close() -> None
+    Release the resource now. Safe to call twice.
+
+
+METHOD: Parser.closed() -> bool
+    True once the resource was released.
+
+
+METHOD: Parser.language() -> Language
+    The parser's Language.
+
+
+METHOD: Parser.parse(text: str) -> Tree
+    Parse text into a Tree. Errors in the text do not raise: the Tree has ERROR and missing nodes (has_error()).
+
+
+METHOD: Parser.reparse(tree: Tree, start_byte: int, old_end_byte: int, new_text: str) -> Tree
+    Replace the bytes start_byte..old_end_byte of the tree's text with new_text and parse again, reusing the unchanged parts. Returns a new Tree (the old one stays valid); its changed_ranges() say what differs.
+
+----------------------------------------------------------------------------
+CLASS: TreeSitter.Tree
+    A syntax tree with the text it was parsed from. It keeps its Language alive; its Nodes keep it alive. Owns a resource: released by close(), by `delete`, or when the last reference dies.
+
+
+CONSTRUCTOR: TreeSitter.Tree() -> Tree
+    A Tree comes from Parser.parse(text) or TreeSitter.parse(language, text).
+
+
+METHOD: Tree.close() -> None
+    Release the resource now. Safe to call twice.
+
+
+METHOD: Tree.closed() -> bool
+    True once the resource was released.
+
+
+METHOD: Tree.root_node() -> Node
+    The root node.
+
+
+METHOD: Tree.text() -> str
+    The text that was parsed.
+
+
+METHOD: Tree.language() -> Language
+    The Language of the tree.
+
+
+METHOD: Tree.sexp() -> str
+    The tree as an s-expression.
+
+
+METHOD: Tree.has_error() -> bool
+    True when the tree has an ERROR or missing node.
+
+
+METHOD: Tree.slice(start_byte: int, end_byte: int) -> str
+    The text between two byte offsets. A boundary inside a multi-byte character raises ValueError.
+
+
+METHOD: Tree.char_offset(byte_offset: int) -> int
+    The number of characters (code points) before a byte offset. Raises ValueError inside a multi-byte character.
+
+
+METHOD: Tree.byte_offset(char_offset: int) -> int
+    The byte offset of the character with this index (the text length for the end).
+
+
+METHOD: Tree.char_column(row: int, byte_column: int) -> int
+    A byte column of a row as a column in characters.
+
+
+METHOD: Tree.changed_ranges() -> list[list[int]]
+    For a tree made by Parser.reparse: the [start_byte, end_byte] ranges whose structure changed (empty for other trees).
+
+
+METHOD: Tree.walk() -> TreeCursor
+    A cursor at the root.
+
+----------------------------------------------------------------------------
+CLASS: TreeSitter.Node
+    One node of a Tree. It keeps the Tree alive. Offsets are UTF-8 bytes; columns are bytes. Owns a resource: released by close(), by `delete`, or when the last reference dies.
+
+
+CONSTRUCTOR: TreeSitter.Node() -> Node
+    A Node comes from Tree.root_node() and the navigation methods.
+
+
+METHOD: Node.close() -> None
+    Release the resource now. Safe to call twice.
+
+
+METHOD: Node.closed() -> bool
+    True once the resource was released.
+
+
+METHOD: Node.type() -> str
+    The node kind, e.g. 'identifier' or '+'.
+
+
+METHOD: Node.grammar_type() -> str
+    The kind before aliases were applied.
+
+
+METHOD: Node.__to_string__() -> str
+    Node(type, start_byte..end_byte).
+
+
+METHOD: Node.kind_id() -> int
+    The numeric id of the kind.
+
+
+METHOD: Node.id() -> int
+    An id that is the same for the same node of the same tree.
+
+
+METHOD: Node.equals(other: Node) -> bool
+    True when both are the same node of the same tree.
+
+
+METHOD: Node.is_named() -> bool
+    True for a named node (not an anonymous token such as '+').
+
+
+METHOD: Node.is_missing() -> bool
+    True for a node the parser inserted to repair the text.
+
+
+METHOD: Node.is_extra() -> bool
+    True for an extra node such as a comment.
+
+
+METHOD: Node.is_error() -> bool
+    True for an ERROR node.
+
+
+METHOD: Node.has_error() -> bool
+    True when the node or anything below it is an ERROR or missing node.
+
+
+METHOD: Node.text() -> str
+    The source text of the node.
+
+
+METHOD: Node.start_byte() -> int
+    Start offset in UTF-8 bytes.
+
+
+METHOD: Node.end_byte() -> int
+    End offset in UTF-8 bytes (exclusive).
+
+
+METHOD: Node.start_row() -> int
+    Row of the start, from 0.
+
+
+METHOD: Node.start_column() -> int
+    Column of the start in bytes, from 0.
+
+
+METHOD: Node.end_row() -> int
+    Row of the end.
+
+
+METHOD: Node.end_column() -> int
+    Column of the end in bytes.
+
+
+METHOD: Node.start_point() -> tuple[int, int]
+    (row, column) of the start.
+
+
+METHOD: Node.end_point() -> tuple[int, int]
+    (row, column) of the end.
+
+
+METHOD: Node.child_count() -> int
+    The number of children, anonymous tokens included.
+
+
+METHOD: Node.named_child_count() -> int
+    The number of named children.
+
+
+METHOD: Node.child(index: int) -> Node
+    The child at index (IndexError outside 0..child_count - 1).
+
+
+METHOD: Node.named_child(index: int) -> Node
+    The named child at index (IndexError outside range).
+
+
+METHOD: Node.children() -> list[Node]
+    All children.
+
+
+METHOD: Node.named_children() -> list[Node]
+    The named children.
+
+
+METHOD: Node.child_by_field(name: str) -> Node | None
+    The child in a field ('name', 'body', ...), None when this node has none there. KeyError for a field the grammar does not have.
+
+
+METHOD: Node.children_by_field(name: str) -> list[Node]
+    All children in a field (some fields hold several).
+
+
+METHOD: Node.field_name_of_child(index: int) -> str | None
+    The field name of the child at index, or None.
+
+
+METHOD: Node.has_field(name: str) -> bool
+    True when the node has a child in this field. KeyError for a field the grammar does not have.
+
+
+METHOD: Node.require_field(name: str) -> Node
+    The child in a field; ValueError when the node has none (a strict native program cannot hold a Node | None: ask has_field first, or use child_by_field).
+
+
+METHOD: Node.has_parent() -> bool
+    False for the root.
+
+
+METHOD: Node.require_parent() -> Node
+    The parent; ValueError for the root.
+
+
+METHOD: Node.parent() -> Node | None
+    The parent, None for the root.
+
+
+METHOD: Node.next_sibling() -> Node | None
+    The next sibling or None.
+
+
+METHOD: Node.prev_sibling() -> Node | None
+    The previous sibling or None.
+
+
+METHOD: Node.next_named_sibling() -> Node | None
+    The next named sibling or None.
+
+
+METHOD: Node.prev_named_sibling() -> Node | None
+    The previous named sibling or None.
+
+
+METHOD: Node.descendant_for_byte_range(start_byte: int, end_byte: int, named?: bool) -> Node
+    The smallest node that spans the byte range (the smallest named one when named is true).
+
+
+METHOD: Node.descendant_for_point_range(start_row: int, start_column: int, end_row: int, end_column: int, named?: bool) -> Node
+    The smallest node that spans the (row, byte column) range.
+
+
+METHOD: Node.descendants(named?: bool) -> list[Node]
+    Every node below this one in document order (parents before children); only the named ones when named is true.
+
+
+METHOD: Node.sexp() -> str
+    The node as an s-expression.
+
+
+METHOD: Node.walk() -> TreeCursor
+    A cursor that starts at this node and stays inside it.
+
+----------------------------------------------------------------------------
+CLASS: TreeSitter.TreeCursor
+    A cursor that walks a Tree without making a Node for every step. Owns a resource: released by close(), by `delete`, or when the last reference dies.
+
+
+CONSTRUCTOR: TreeSitter.TreeCursor() -> TreeCursor
+    A TreeCursor comes from Tree.walk() or Node.walk().
+
+
+METHOD: TreeCursor.close() -> None
+    Release the resource now. Safe to call twice.
+
+
+METHOD: TreeCursor.closed() -> bool
+    True once the resource was released.
+
+
+METHOD: TreeCursor.node() -> Node
+    The node the cursor is at.
+
+
+METHOD: TreeCursor.field_name() -> str | None
+    The field name of the current node in its parent, or None.
+
+
+METHOD: TreeCursor.depth() -> int
+    Steps from the cursor's start node (0 there).
+
+
+METHOD: TreeCursor.goto_first_child() -> bool
+    Move to the first child; false (and no move) when there is none.
+
+
+METHOD: TreeCursor.goto_last_child() -> bool
+    Move to the last child; false when there is none.
+
+
+METHOD: TreeCursor.goto_next_sibling() -> bool
+    Move to the next sibling; false when there is none.
+
+
+METHOD: TreeCursor.goto_previous_sibling() -> bool
+    Move to the previous sibling; false when there is none.
+
+
+METHOD: TreeCursor.goto_parent() -> bool
+    Move to the parent; false at the start node.
+
+
+METHOD: TreeCursor.reset(node: Node) -> None
+    Move the cursor to a node of the same tree and make it the new start.
+
+----------------------------------------------------------------------------
+CLASS: TreeSitter.Query
+    A compiled tree-sitter query (patterns with @captures) for one Language. Owns a resource: released by close(), by `delete`, or when the last reference dies.
+
+
+CONSTRUCTOR: TreeSitter.Query(language: Language, source: str) -> Query
+    Compile query text. Raises ValueError with line, column and the line of text for a syntax error, an unknown node type or field, or an impossible pattern. Predicates: #eq? #match? #any-of?, their not- forms, and #any-eq? #any-match? for quantified captures; #set! style directives are ignored.
+
+
+METHOD: Query.close() -> None
+    Release the resource now. Safe to call twice.
+
+
+METHOD: Query.closed() -> bool
+    True once the resource was released.
+
+
+METHOD: Query.pattern_count() -> int
+    The number of patterns in the query.
+
+
+METHOD: Query.capture_names() -> list[str]
+    The capture names (without @), in order of first use.
+
+
+METHOD: Query.captures(node: Node, start_byte?: int, end_byte?: int) -> list[Capture]
+    Every capture of every match below node, in document order (an outer node before the nodes inside it), after the predicates; a node captured twice under one name is listed once. start_byte and end_byte limit the search to that range of the text.
+
+
+METHOD: Query.matches(node: Node, start_byte?: int, end_byte?: int) -> list[Match]
+    Every match of every pattern below node, in order, after the predicates.
+
+----------------------------------------------------------------------------
+CLASS: TreeSitter.Capture
+    A node captured by a query, with the capture's name. Owns a resource: released by close(), by `delete`, or when the last reference dies.
+
+
+CONSTRUCTOR: TreeSitter.Capture() -> Capture
+    A Capture comes from Query.captures() or Match.captures().
+
+
+METHOD: Capture.close() -> None
+    Release the resource now. Safe to call twice.
+
+
+METHOD: Capture.closed() -> bool
+    True once the resource was released.
+
+
+METHOD: Capture.name() -> str
+    The capture name, without @.
+
+
+METHOD: Capture.__to_string__() -> str
+    Capture(name, text).
+
+
+METHOD: Capture.index() -> int
+    The index of the name in Query.capture_names().
+
+
+METHOD: Capture.node() -> Node
+    The captured node.
+
+
+METHOD: Capture.text() -> str
+    The text of the captured node.
+
+----------------------------------------------------------------------------
+CLASS: TreeSitter.Match
+    One match of a query pattern: its captures in pattern order. Owns a resource: released by close(), by `delete`, or when the last reference dies.
+
+
+CONSTRUCTOR: TreeSitter.Match() -> Match
+    A Match comes from Query.matches().
+
+
+METHOD: Match.close() -> None
+    Release the resource now. Safe to call twice.
+
+
+METHOD: Match.closed() -> bool
+    True once the resource was released.
+
+
+METHOD: Match.pattern() -> int
+    The index of the pattern that matched (0 for the first in the query text).
+
+
+METHOD: Match.captures() -> list[Capture]
+    The captures of the match.
+
+
+METHOD: Match.capture(name: str) -> Node | None
+    The first node captured under name (without @), None when this match has none. KeyError for a name the query does not use.
+
+
+METHOD: Match.has_capture(name: str) -> bool
+    True when this match captured a node under name.
+
+
+METHOD: Match.require_capture(name: str) -> Node
+    The first node captured under name; ValueError when this match has none.
+
+
+METHOD: Match.nodes(name: str) -> list[Node]
+    All nodes captured under name (a quantified capture has several).

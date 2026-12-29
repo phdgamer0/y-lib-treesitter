@@ -1,0 +1,1347 @@
+{
+ "name": "TreeSitter",
+ "description": "Incremental parsing with tree-sitter: grammars, parsers, trees, nodes, cursors and queries.",
+ "version": "0.1.0",
+ "kind": "cpp",
+ "entry": "liby-treesitter.so",
+ "abi": 5,
+ "dependencies": {},
+ "module": "TreeSitter",
+ "doc": "Incremental parsing with tree-sitter: Language, Parser, Tree, Node, TreeCursor and Query.",
+ "functions": [
+  {
+   "name": "parse",
+   "params": [
+    {
+     "name": "language",
+     "type": "str",
+     "optional": false
+    },
+    {
+     "name": "text",
+     "type": "str",
+     "optional": false
+    }
+   ],
+   "returns": "Tree",
+   "doc": "Load the installed grammar by name and parse text with it.",
+   "static": false,
+   "sig": "@TreeSitter.parse(language: str, text: str) -> Tree"
+  }
+ ],
+ "values": [
+  {
+   "name": "LANGUAGE_VERSION",
+   "type": "int",
+   "doc": "The newest grammar ABI version this tree-sitter reads."
+  },
+  {
+   "name": "MIN_LANGUAGE_VERSION",
+   "type": "int",
+   "doc": "The oldest grammar ABI version this tree-sitter reads."
+  }
+ ],
+ "enums": [
+  {
+   "name": "SymbolType",
+   "doc": "The kind of a grammar symbol (Language.symbol_type).",
+   "members": [
+    [
+     "REGULAR",
+     0
+    ],
+    [
+     "ANONYMOUS",
+     1
+    ],
+    [
+     "SUPERTYPE",
+     2
+    ],
+    [
+     "AUXILIARY",
+     3
+    ]
+   ]
+  }
+ ],
+ "classes": [
+  {
+   "name": "Language",
+   "doc": "A loaded grammar. Offsets in every object of this module are UTF-8 bytes. It stays loaded while a Parser, Tree or Query uses it.",
+   "parent": null,
+   "resource": true,
+   "constructor": {
+    "name": "Language",
+    "params": [
+     {
+      "name": "source",
+      "type": "str",
+      "optional": false
+     },
+     {
+      "name": "grammar",
+      "type": "str",
+      "optional": true
+     }
+    ],
+    "returns": "Language",
+    "doc": "Load an installed grammar by name ('c', 'lua', 'markdown_inline': the file libtree-sitter-<name>), or a grammar library by path. The symbol is tree_sitter_<name>; for a path the name comes from the file name unless grammar names it. Loading a library runs its code: load only grammars you trust.",
+    "static": false,
+    "sig": "@TreeSitter.Language(source: str, grammar: str?) -> Language"
+   },
+   "methods": [
+    {
+     "name": "close",
+     "params": [],
+     "returns": "None",
+     "doc": "Release the resource now. Safe to call twice.",
+     "static": false,
+     "sig": "@TreeSitter.Language.close() -> None"
+    },
+    {
+     "name": "closed",
+     "params": [],
+     "returns": "bool",
+     "doc": "True once the resource was released.",
+     "static": false,
+     "sig": "@TreeSitter.Language.closed() -> bool"
+    },
+    {
+     "name": "name",
+     "params": [],
+     "returns": "str",
+     "doc": "The grammar's own name (from its metadata, else the name it was loaded by).",
+     "static": false,
+     "sig": "@TreeSitter.Language.name() -> str"
+    },
+    {
+     "name": "abi_version",
+     "params": [],
+     "returns": "int",
+     "doc": "The grammar's ABI version.",
+     "static": false,
+     "sig": "@TreeSitter.Language.abi_version() -> int"
+    },
+    {
+     "name": "symbol_count",
+     "params": [],
+     "returns": "int",
+     "doc": "The number of node kinds (symbols), ids 0 .. count - 1.",
+     "static": false,
+     "sig": "@TreeSitter.Language.symbol_count() -> int"
+    },
+    {
+     "name": "symbol_name",
+     "params": [
+      {
+       "name": "id",
+       "type": "int",
+       "optional": false
+      }
+     ],
+     "returns": "str",
+     "doc": "The name of the symbol with this id.",
+     "static": false,
+     "sig": "@TreeSitter.Language.symbol_name(id: int) -> str"
+    },
+    {
+     "name": "symbol_id",
+     "params": [
+      {
+       "name": "name",
+       "type": "str",
+       "optional": false
+      },
+      {
+       "name": "named",
+       "type": "bool",
+       "optional": false
+      }
+     ],
+     "returns": "int",
+     "doc": "The id of a node kind by name (named: a named node, else an anonymous token); 0 when the grammar has none.",
+     "static": false,
+     "sig": "@TreeSitter.Language.symbol_id(name: str, named: bool) -> int"
+    },
+    {
+     "name": "symbol_type",
+     "params": [
+      {
+       "name": "id",
+       "type": "int",
+       "optional": false
+      }
+     ],
+     "returns": "int",
+     "doc": "A SymbolType value for the symbol id.",
+     "static": false,
+     "sig": "@TreeSitter.Language.symbol_type(id: int) -> int"
+    },
+    {
+     "name": "field_names",
+     "params": [],
+     "returns": "list[str]",
+     "doc": "The names of the grammar's fields.",
+     "static": false,
+     "sig": "@TreeSitter.Language.field_names() -> list[str]"
+    },
+    {
+     "name": "node_kinds",
+     "params": [
+      {
+       "name": "named",
+       "type": "bool",
+       "optional": true
+      }
+     ],
+     "returns": "list[str]",
+     "doc": "The distinct names of the node kinds; only the named ones unless named is false.",
+     "static": false,
+     "sig": "@TreeSitter.Language.node_kinds(named: bool?) -> list[str]"
+    }
+   ],
+   "statics": [
+    {
+     "name": "available",
+     "params": [],
+     "returns": "list[str]",
+     "doc": "The names of the grammars installed in the usual library folders, sorted.",
+     "static": true,
+     "sig": "@TreeSitter.Language.available() -> list[str]"
+    }
+   ],
+   "constants": [],
+   "properties": []
+  },
+  {
+   "name": "Parser",
+   "doc": "Turns text into a Tree with one Language.",
+   "parent": null,
+   "resource": true,
+   "constructor": {
+    "name": "Parser",
+    "params": [
+     {
+      "name": "language",
+      "type": "Language",
+      "optional": false
+     }
+    ],
+    "returns": "Parser",
+    "doc": "A parser for this Language.",
+    "static": false,
+    "sig": "@TreeSitter.Parser(language: Language) -> Parser"
+   },
+   "methods": [
+    {
+     "name": "close",
+     "params": [],
+     "returns": "None",
+     "doc": "Release the resource now. Safe to call twice.",
+     "static": false,
+     "sig": "@TreeSitter.Parser.close() -> None"
+    },
+    {
+     "name": "closed",
+     "params": [],
+     "returns": "bool",
+     "doc": "True once the resource was released.",
+     "static": false,
+     "sig": "@TreeSitter.Parser.closed() -> bool"
+    },
+    {
+     "name": "language",
+     "params": [],
+     "returns": "Language",
+     "doc": "The parser's Language.",
+     "static": false,
+     "sig": "@TreeSitter.Parser.language() -> Language"
+    },
+    {
+     "name": "parse",
+     "params": [
+      {
+       "name": "text",
+       "type": "str",
+       "optional": false
+      }
+     ],
+     "returns": "Tree",
+     "doc": "Parse text into a Tree. Errors in the text do not raise: the Tree has ERROR and missing nodes (has_error()).",
+     "static": false,
+     "sig": "@TreeSitter.Parser.parse(text: str) -> Tree"
+    },
+    {
+     "name": "reparse",
+     "params": [
+      {
+       "name": "tree",
+       "type": "Tree",
+       "optional": false
+      },
+      {
+       "name": "start_byte",
+       "type": "int",
+       "optional": false
+      },
+      {
+       "name": "old_end_byte",
+       "type": "int",
+       "optional": false
+      },
+      {
+       "name": "new_text",
+       "type": "str",
+       "optional": false
+      }
+     ],
+     "returns": "Tree",
+     "doc": "Replace the bytes start_byte..old_end_byte of the tree's text with new_text and parse again, reusing the unchanged parts. Returns a new Tree (the old one stays valid); its changed_ranges() say what differs.",
+     "static": false,
+     "sig": "@TreeSitter.Parser.reparse(tree: Tree, start_byte: int, old_end_byte: int, new_text: str) -> Tree"
+    }
+   ],
+   "statics": [],
+   "constants": [],
+   "properties": []
+  },
+  {
+   "name": "Tree",
+   "doc": "A syntax tree with the text it was parsed from. It keeps its Language alive; its Nodes keep it alive.",
+   "parent": null,
+   "resource": true,
+   "constructor": {
+    "name": "Tree",
+    "params": [],
+    "returns": "Tree",
+    "doc": "A Tree comes from Parser.parse(text) or TreeSitter.parse(language, text).",
+    "static": false,
+    "sig": "@TreeSitter.Tree() -> Tree"
+   },
+   "methods": [
+    {
+     "name": "close",
+     "params": [],
+     "returns": "None",
+     "doc": "Release the resource now. Safe to call twice.",
+     "static": false,
+     "sig": "@TreeSitter.Tree.close() -> None"
+    },
+    {
+     "name": "closed",
+     "params": [],
+     "returns": "bool",
+     "doc": "True once the resource was released.",
+     "static": false,
+     "sig": "@TreeSitter.Tree.closed() -> bool"
+    },
+    {
+     "name": "root_node",
+     "params": [],
+     "returns": "Node",
+     "doc": "The root node.",
+     "static": false,
+     "sig": "@TreeSitter.Tree.root_node() -> Node"
+    },
+    {
+     "name": "text",
+     "params": [],
+     "returns": "str",
+     "doc": "The text that was parsed.",
+     "static": false,
+     "sig": "@TreeSitter.Tree.text() -> str"
+    },
+    {
+     "name": "language",
+     "params": [],
+     "returns": "Language",
+     "doc": "The Language of the tree.",
+     "static": false,
+     "sig": "@TreeSitter.Tree.language() -> Language"
+    },
+    {
+     "name": "sexp",
+     "params": [],
+     "returns": "str",
+     "doc": "The tree as an s-expression.",
+     "static": false,
+     "sig": "@TreeSitter.Tree.sexp() -> str"
+    },
+    {
+     "name": "has_error",
+     "params": [],
+     "returns": "bool",
+     "doc": "True when the tree has an ERROR or missing node.",
+     "static": false,
+     "sig": "@TreeSitter.Tree.has_error() -> bool"
+    },
+    {
+     "name": "slice",
+     "params": [
+      {
+       "name": "start_byte",
+       "type": "int",
+       "optional": false
+      },
+      {
+       "name": "end_byte",
+       "type": "int",
+       "optional": false
+      }
+     ],
+     "returns": "str",
+     "doc": "The text between two byte offsets. A boundary inside a multi-byte character raises ValueError.",
+     "static": false,
+     "sig": "@TreeSitter.Tree.slice(start_byte: int, end_byte: int) -> str"
+    },
+    {
+     "name": "char_offset",
+     "params": [
+      {
+       "name": "byte_offset",
+       "type": "int",
+       "optional": false
+      }
+     ],
+     "returns": "int",
+     "doc": "The number of characters (code points) before a byte offset. Raises ValueError inside a multi-byte character.",
+     "static": false,
+     "sig": "@TreeSitter.Tree.char_offset(byte_offset: int) -> int"
+    },
+    {
+     "name": "byte_offset",
+     "params": [
+      {
+       "name": "char_offset",
+       "type": "int",
+       "optional": false
+      }
+     ],
+     "returns": "int",
+     "doc": "The byte offset of the character with this index (the text length for the end).",
+     "static": false,
+     "sig": "@TreeSitter.Tree.byte_offset(char_offset: int) -> int"
+    },
+    {
+     "name": "char_column",
+     "params": [
+      {
+       "name": "row",
+       "type": "int",
+       "optional": false
+      },
+      {
+       "name": "byte_column",
+       "type": "int",
+       "optional": false
+      }
+     ],
+     "returns": "int",
+     "doc": "A byte column of a row as a column in characters.",
+     "static": false,
+     "sig": "@TreeSitter.Tree.char_column(row: int, byte_column: int) -> int"
+    },
+    {
+     "name": "changed_ranges",
+     "params": [],
+     "returns": "list[list[int]]",
+     "doc": "For a tree made by Parser.reparse: the [start_byte, end_byte] ranges whose structure changed (empty for other trees).",
+     "static": false,
+     "sig": "@TreeSitter.Tree.changed_ranges() -> list[list[int]]"
+    },
+    {
+     "name": "walk",
+     "params": [],
+     "returns": "TreeCursor",
+     "doc": "A cursor at the root.",
+     "static": false,
+     "sig": "@TreeSitter.Tree.walk() -> TreeCursor"
+    }
+   ],
+   "statics": [],
+   "constants": [],
+   "properties": []
+  },
+  {
+   "name": "Node",
+   "doc": "One node of a Tree. It keeps the Tree alive. Offsets are UTF-8 bytes; columns are bytes.",
+   "parent": null,
+   "resource": true,
+   "constructor": {
+    "name": "Node",
+    "params": [],
+    "returns": "Node",
+    "doc": "A Node comes from Tree.root_node() and the navigation methods.",
+    "static": false,
+    "sig": "@TreeSitter.Node() -> Node"
+   },
+   "methods": [
+    {
+     "name": "close",
+     "params": [],
+     "returns": "None",
+     "doc": "Release the resource now. Safe to call twice.",
+     "static": false,
+     "sig": "@TreeSitter.Node.close() -> None"
+    },
+    {
+     "name": "closed",
+     "params": [],
+     "returns": "bool",
+     "doc": "True once the resource was released.",
+     "static": false,
+     "sig": "@TreeSitter.Node.closed() -> bool"
+    },
+    {
+     "name": "type",
+     "params": [],
+     "returns": "str",
+     "doc": "The node kind, e.g. 'identifier' or '+'.",
+     "static": false,
+     "sig": "@TreeSitter.Node.type() -> str"
+    },
+    {
+     "name": "grammar_type",
+     "params": [],
+     "returns": "str",
+     "doc": "The kind before aliases were applied.",
+     "static": false,
+     "sig": "@TreeSitter.Node.grammar_type() -> str"
+    },
+    {
+     "name": "__to_string__",
+     "params": [],
+     "returns": "str",
+     "doc": "Node(type, start_byte..end_byte).",
+     "static": false,
+     "sig": "@TreeSitter.Node.__to_string__() -> str"
+    },
+    {
+     "name": "kind_id",
+     "params": [],
+     "returns": "int",
+     "doc": "The numeric id of the kind.",
+     "static": false,
+     "sig": "@TreeSitter.Node.kind_id() -> int"
+    },
+    {
+     "name": "id",
+     "params": [],
+     "returns": "int",
+     "doc": "An id that is the same for the same node of the same tree.",
+     "static": false,
+     "sig": "@TreeSitter.Node.id() -> int"
+    },
+    {
+     "name": "equals",
+     "params": [
+      {
+       "name": "other",
+       "type": "Node",
+       "optional": false
+      }
+     ],
+     "returns": "bool",
+     "doc": "True when both are the same node of the same tree.",
+     "static": false,
+     "sig": "@TreeSitter.Node.equals(other: Node) -> bool"
+    },
+    {
+     "name": "is_named",
+     "params": [],
+     "returns": "bool",
+     "doc": "True for a named node (not an anonymous token such as '+').",
+     "static": false,
+     "sig": "@TreeSitter.Node.is_named() -> bool"
+    },
+    {
+     "name": "is_missing",
+     "params": [],
+     "returns": "bool",
+     "doc": "True for a node the parser inserted to repair the text.",
+     "static": false,
+     "sig": "@TreeSitter.Node.is_missing() -> bool"
+    },
+    {
+     "name": "is_extra",
+     "params": [],
+     "returns": "bool",
+     "doc": "True for an extra node such as a comment.",
+     "static": false,
+     "sig": "@TreeSitter.Node.is_extra() -> bool"
+    },
+    {
+     "name": "is_error",
+     "params": [],
+     "returns": "bool",
+     "doc": "True for an ERROR node.",
+     "static": false,
+     "sig": "@TreeSitter.Node.is_error() -> bool"
+    },
+    {
+     "name": "has_error",
+     "params": [],
+     "returns": "bool",
+     "doc": "True when the node or anything below it is an ERROR or missing node.",
+     "static": false,
+     "sig": "@TreeSitter.Node.has_error() -> bool"
+    },
+    {
+     "name": "text",
+     "params": [],
+     "returns": "str",
+     "doc": "The source text of the node.",
+     "static": false,
+     "sig": "@TreeSitter.Node.text() -> str"
+    },
+    {
+     "name": "start_byte",
+     "params": [],
+     "returns": "int",
+     "doc": "Start offset in UTF-8 bytes.",
+     "static": false,
+     "sig": "@TreeSitter.Node.start_byte() -> int"
+    },
+    {
+     "name": "end_byte",
+     "params": [],
+     "returns": "int",
+     "doc": "End offset in UTF-8 bytes (exclusive).",
+     "static": false,
+     "sig": "@TreeSitter.Node.end_byte() -> int"
+    },
+    {
+     "name": "start_row",
+     "params": [],
+     "returns": "int",
+     "doc": "Row of the start, from 0.",
+     "static": false,
+     "sig": "@TreeSitter.Node.start_row() -> int"
+    },
+    {
+     "name": "start_column",
+     "params": [],
+     "returns": "int",
+     "doc": "Column of the start in bytes, from 0.",
+     "static": false,
+     "sig": "@TreeSitter.Node.start_column() -> int"
+    },
+    {
+     "name": "end_row",
+     "params": [],
+     "returns": "int",
+     "doc": "Row of the end.",
+     "static": false,
+     "sig": "@TreeSitter.Node.end_row() -> int"
+    },
+    {
+     "name": "end_column",
+     "params": [],
+     "returns": "int",
+     "doc": "Column of the end in bytes.",
+     "static": false,
+     "sig": "@TreeSitter.Node.end_column() -> int"
+    },
+    {
+     "name": "start_point",
+     "params": [],
+     "returns": "tuple[int, int]",
+     "doc": "(row, column) of the start.",
+     "static": false,
+     "sig": "@TreeSitter.Node.start_point() -> tuple[int, int]"
+    },
+    {
+     "name": "end_point",
+     "params": [],
+     "returns": "tuple[int, int]",
+     "doc": "(row, column) of the end.",
+     "static": false,
+     "sig": "@TreeSitter.Node.end_point() -> tuple[int, int]"
+    },
+    {
+     "name": "child_count",
+     "params": [],
+     "returns": "int",
+     "doc": "The number of children, anonymous tokens included.",
+     "static": false,
+     "sig": "@TreeSitter.Node.child_count() -> int"
+    },
+    {
+     "name": "named_child_count",
+     "params": [],
+     "returns": "int",
+     "doc": "The number of named children.",
+     "static": false,
+     "sig": "@TreeSitter.Node.named_child_count() -> int"
+    },
+    {
+     "name": "child",
+     "params": [
+      {
+       "name": "index",
+       "type": "int",
+       "optional": false
+      }
+     ],
+     "returns": "Node",
+     "doc": "The child at index (IndexError outside 0..child_count - 1).",
+     "static": false,
+     "sig": "@TreeSitter.Node.child(index: int) -> Node"
+    },
+    {
+     "name": "named_child",
+     "params": [
+      {
+       "name": "index",
+       "type": "int",
+       "optional": false
+      }
+     ],
+     "returns": "Node",
+     "doc": "The named child at index (IndexError outside range).",
+     "static": false,
+     "sig": "@TreeSitter.Node.named_child(index: int) -> Node"
+    },
+    {
+     "name": "children",
+     "params": [],
+     "returns": "list[Node]",
+     "doc": "All children.",
+     "static": false,
+     "sig": "@TreeSitter.Node.children() -> list[Node]"
+    },
+    {
+     "name": "named_children",
+     "params": [],
+     "returns": "list[Node]",
+     "doc": "The named children.",
+     "static": false,
+     "sig": "@TreeSitter.Node.named_children() -> list[Node]"
+    },
+    {
+     "name": "child_by_field",
+     "params": [
+      {
+       "name": "name",
+       "type": "str",
+       "optional": false
+      }
+     ],
+     "returns": "Node | None",
+     "doc": "The child in a field ('name', 'body', ...), None when this node has none there. KeyError for a field the grammar does not have.",
+     "static": false,
+     "sig": "@TreeSitter.Node.child_by_field(name: str) -> Node | None"
+    },
+    {
+     "name": "children_by_field",
+     "params": [
+      {
+       "name": "name",
+       "type": "str",
+       "optional": false
+      }
+     ],
+     "returns": "list[Node]",
+     "doc": "All children in a field (some fields hold several).",
+     "static": false,
+     "sig": "@TreeSitter.Node.children_by_field(name: str) -> list[Node]"
+    },
+    {
+     "name": "field_name_of_child",
+     "params": [
+      {
+       "name": "index",
+       "type": "int",
+       "optional": false
+      }
+     ],
+     "returns": "str | None",
+     "doc": "The field name of the child at index, or None.",
+     "static": false,
+     "sig": "@TreeSitter.Node.field_name_of_child(index: int) -> str | None"
+    },
+    {
+     "name": "has_field",
+     "params": [
+      {
+       "name": "name",
+       "type": "str",
+       "optional": false
+      }
+     ],
+     "returns": "bool",
+     "doc": "True when the node has a child in this field. KeyError for a field the grammar does not have.",
+     "static": false,
+     "sig": "@TreeSitter.Node.has_field(name: str) -> bool"
+    },
+    {
+     "name": "require_field",
+     "params": [
+      {
+       "name": "name",
+       "type": "str",
+       "optional": false
+      }
+     ],
+     "returns": "Node",
+     "doc": "The child in a field; ValueError when the node has none (a strict native program cannot hold a Node | None: ask has_field first, or use child_by_field).",
+     "static": false,
+     "sig": "@TreeSitter.Node.require_field(name: str) -> Node"
+    },
+    {
+     "name": "has_parent",
+     "params": [],
+     "returns": "bool",
+     "doc": "False for the root.",
+     "static": false,
+     "sig": "@TreeSitter.Node.has_parent() -> bool"
+    },
+    {
+     "name": "require_parent",
+     "params": [],
+     "returns": "Node",
+     "doc": "The parent; ValueError for the root.",
+     "static": false,
+     "sig": "@TreeSitter.Node.require_parent() -> Node"
+    },
+    {
+     "name": "parent",
+     "params": [],
+     "returns": "Node | None",
+     "doc": "The parent, None for the root.",
+     "static": false,
+     "sig": "@TreeSitter.Node.parent() -> Node | None"
+    },
+    {
+     "name": "next_sibling",
+     "params": [],
+     "returns": "Node | None",
+     "doc": "The next sibling or None.",
+     "static": false,
+     "sig": "@TreeSitter.Node.next_sibling() -> Node | None"
+    },
+    {
+     "name": "prev_sibling",
+     "params": [],
+     "returns": "Node | None",
+     "doc": "The previous sibling or None.",
+     "static": false,
+     "sig": "@TreeSitter.Node.prev_sibling() -> Node | None"
+    },
+    {
+     "name": "next_named_sibling",
+     "params": [],
+     "returns": "Node | None",
+     "doc": "The next named sibling or None.",
+     "static": false,
+     "sig": "@TreeSitter.Node.next_named_sibling() -> Node | None"
+    },
+    {
+     "name": "prev_named_sibling",
+     "params": [],
+     "returns": "Node | None",
+     "doc": "The previous named sibling or None.",
+     "static": false,
+     "sig": "@TreeSitter.Node.prev_named_sibling() -> Node | None"
+    },
+    {
+     "name": "descendant_for_byte_range",
+     "params": [
+      {
+       "name": "start_byte",
+       "type": "int",
+       "optional": false
+      },
+      {
+       "name": "end_byte",
+       "type": "int",
+       "optional": false
+      },
+      {
+       "name": "named",
+       "type": "bool",
+       "optional": true
+      }
+     ],
+     "returns": "Node",
+     "doc": "The smallest node that spans the byte range (the smallest named one when named is true).",
+     "static": false,
+     "sig": "@TreeSitter.Node.descendant_for_byte_range(start_byte: int, end_byte: int, named: bool?) -> Node"
+    },
+    {
+     "name": "descendant_for_point_range",
+     "params": [
+      {
+       "name": "start_row",
+       "type": "int",
+       "optional": false
+      },
+      {
+       "name": "start_column",
+       "type": "int",
+       "optional": false
+      },
+      {
+       "name": "end_row",
+       "type": "int",
+       "optional": false
+      },
+      {
+       "name": "end_column",
+       "type": "int",
+       "optional": false
+      },
+      {
+       "name": "named",
+       "type": "bool",
+       "optional": true
+      }
+     ],
+     "returns": "Node",
+     "doc": "The smallest node that spans the (row, byte column) range.",
+     "static": false,
+     "sig": "@TreeSitter.Node.descendant_for_point_range(start_row: int, start_column: int, end_row: int, end_column: int, named: bool?) -> Node"
+    },
+    {
+     "name": "descendants",
+     "params": [
+      {
+       "name": "named",
+       "type": "bool",
+       "optional": true
+      }
+     ],
+     "returns": "list[Node]",
+     "doc": "Every node below this one in document order (parents before children); only the named ones when named is true.",
+     "static": false,
+     "sig": "@TreeSitter.Node.descendants(named: bool?) -> list[Node]"
+    },
+    {
+     "name": "sexp",
+     "params": [],
+     "returns": "str",
+     "doc": "The node as an s-expression.",
+     "static": false,
+     "sig": "@TreeSitter.Node.sexp() -> str"
+    },
+    {
+     "name": "walk",
+     "params": [],
+     "returns": "TreeCursor",
+     "doc": "A cursor that starts at this node and stays inside it.",
+     "static": false,
+     "sig": "@TreeSitter.Node.walk() -> TreeCursor"
+    }
+   ],
+   "statics": [],
+   "constants": [],
+   "properties": []
+  },
+  {
+   "name": "TreeCursor",
+   "doc": "A cursor that walks a Tree without making a Node for every step.",
+   "parent": null,
+   "resource": true,
+   "constructor": {
+    "name": "TreeCursor",
+    "params": [],
+    "returns": "TreeCursor",
+    "doc": "A TreeCursor comes from Tree.walk() or Node.walk().",
+    "static": false,
+    "sig": "@TreeSitter.TreeCursor() -> TreeCursor"
+   },
+   "methods": [
+    {
+     "name": "close",
+     "params": [],
+     "returns": "None",
+     "doc": "Release the resource now. Safe to call twice.",
+     "static": false,
+     "sig": "@TreeSitter.TreeCursor.close() -> None"
+    },
+    {
+     "name": "closed",
+     "params": [],
+     "returns": "bool",
+     "doc": "True once the resource was released.",
+     "static": false,
+     "sig": "@TreeSitter.TreeCursor.closed() -> bool"
+    },
+    {
+     "name": "node",
+     "params": [],
+     "returns": "Node",
+     "doc": "The node the cursor is at.",
+     "static": false,
+     "sig": "@TreeSitter.TreeCursor.node() -> Node"
+    },
+    {
+     "name": "field_name",
+     "params": [],
+     "returns": "str | None",
+     "doc": "The field name of the current node in its parent, or None.",
+     "static": false,
+     "sig": "@TreeSitter.TreeCursor.field_name() -> str | None"
+    },
+    {
+     "name": "depth",
+     "params": [],
+     "returns": "int",
+     "doc": "Steps from the cursor's start node (0 there).",
+     "static": false,
+     "sig": "@TreeSitter.TreeCursor.depth() -> int"
+    },
+    {
+     "name": "goto_first_child",
+     "params": [],
+     "returns": "bool",
+     "doc": "Move to the first child; false (and no move) when there is none.",
+     "static": false,
+     "sig": "@TreeSitter.TreeCursor.goto_first_child() -> bool"
+    },
+    {
+     "name": "goto_last_child",
+     "params": [],
+     "returns": "bool",
+     "doc": "Move to the last child; false when there is none.",
+     "static": false,
+     "sig": "@TreeSitter.TreeCursor.goto_last_child() -> bool"
+    },
+    {
+     "name": "goto_next_sibling",
+     "params": [],
+     "returns": "bool",
+     "doc": "Move to the next sibling; false when there is none.",
+     "static": false,
+     "sig": "@TreeSitter.TreeCursor.goto_next_sibling() -> bool"
+    },
+    {
+     "name": "goto_previous_sibling",
+     "params": [],
+     "returns": "bool",
+     "doc": "Move to the previous sibling; false when there is none.",
+     "static": false,
+     "sig": "@TreeSitter.TreeCursor.goto_previous_sibling() -> bool"
+    },
+    {
+     "name": "goto_parent",
+     "params": [],
+     "returns": "bool",
+     "doc": "Move to the parent; false at the start node.",
+     "static": false,
+     "sig": "@TreeSitter.TreeCursor.goto_parent() -> bool"
+    },
+    {
+     "name": "reset",
+     "params": [
+      {
+       "name": "node",
+       "type": "Node",
+       "optional": false
+      }
+     ],
+     "returns": "None",
+     "doc": "Move the cursor to a node of the same tree and make it the new start.",
+     "static": false,
+     "sig": "@TreeSitter.TreeCursor.reset(node: Node) -> None"
+    }
+   ],
+   "statics": [],
+   "constants": [],
+   "properties": []
+  },
+  {
+   "name": "Query",
+   "doc": "A compiled tree-sitter query (patterns with @captures) for one Language.",
+   "parent": null,
+   "resource": true,
+   "constructor": {
+    "name": "Query",
+    "params": [
+     {
+      "name": "language",
+      "type": "Language",
+      "optional": false
+     },
+     {
+      "name": "source",
+      "type": "str",
+      "optional": false
+     }
+    ],
+    "returns": "Query",
+    "doc": "Compile query text. Raises ValueError with line, column and the line of text for a syntax error, an unknown node type or field, or an impossible pattern. Predicates: #eq? #match? #any-of?, their not- forms, and #any-eq? #any-match? for quantified captures; #set! style directives are ignored.",
+    "static": false,
+    "sig": "@TreeSitter.Query(language: Language, source: str) -> Query"
+   },
+   "methods": [
+    {
+     "name": "close",
+     "params": [],
+     "returns": "None",
+     "doc": "Release the resource now. Safe to call twice.",
+     "static": false,
+     "sig": "@TreeSitter.Query.close() -> None"
+    },
+    {
+     "name": "closed",
+     "params": [],
+     "returns": "bool",
+     "doc": "True once the resource was released.",
+     "static": false,
+     "sig": "@TreeSitter.Query.closed() -> bool"
+    },
+    {
+     "name": "pattern_count",
+     "params": [],
+     "returns": "int",
+     "doc": "The number of patterns in the query.",
+     "static": false,
+     "sig": "@TreeSitter.Query.pattern_count() -> int"
+    },
+    {
+     "name": "capture_names",
+     "params": [],
+     "returns": "list[str]",
+     "doc": "The capture names (without @), in order of first use.",
+     "static": false,
+     "sig": "@TreeSitter.Query.capture_names() -> list[str]"
+    },
+    {
+     "name": "captures",
+     "params": [
+      {
+       "name": "node",
+       "type": "Node",
+       "optional": false
+      },
+      {
+       "name": "start_byte",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "end_byte",
+       "type": "int",
+       "optional": true
+      }
+     ],
+     "returns": "list[Capture]",
+     "doc": "Every capture of every match below node, in document order (an outer node before the nodes inside it), after the predicates; a node captured twice under one name is listed once. start_byte and end_byte limit the search to that range of the text.",
+     "static": false,
+     "sig": "@TreeSitter.Query.captures(node: Node, start_byte: int?, end_byte: int?) -> list[Capture]"
+    },
+    {
+     "name": "matches",
+     "params": [
+      {
+       "name": "node",
+       "type": "Node",
+       "optional": false
+      },
+      {
+       "name": "start_byte",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "end_byte",
+       "type": "int",
+       "optional": true
+      }
+     ],
+     "returns": "list[Match]",
+     "doc": "Every match of every pattern below node, in order, after the predicates.",
+     "static": false,
+     "sig": "@TreeSitter.Query.matches(node: Node, start_byte: int?, end_byte: int?) -> list[Match]"
+    }
+   ],
+   "statics": [],
+   "constants": [],
+   "properties": []
+  },
+  {
+   "name": "Capture",
+   "doc": "A node captured by a query, with the capture's name.",
+   "parent": null,
+   "resource": true,
+   "constructor": {
+    "name": "Capture",
+    "params": [],
+    "returns": "Capture",
+    "doc": "A Capture comes from Query.captures() or Match.captures().",
+    "static": false,
+    "sig": "@TreeSitter.Capture() -> Capture"
+   },
+   "methods": [
+    {
+     "name": "close",
+     "params": [],
+     "returns": "None",
+     "doc": "Release the resource now. Safe to call twice.",
+     "static": false,
+     "sig": "@TreeSitter.Capture.close() -> None"
+    },
+    {
+     "name": "closed",
+     "params": [],
+     "returns": "bool",
+     "doc": "True once the resource was released.",
+     "static": false,
+     "sig": "@TreeSitter.Capture.closed() -> bool"
+    },
+    {
+     "name": "name",
+     "params": [],
+     "returns": "str",
+     "doc": "The capture name, without @.",
+     "static": false,
+     "sig": "@TreeSitter.Capture.name() -> str"
+    },
+    {
+     "name": "__to_string__",
+     "params": [],
+     "returns": "str",
+     "doc": "Capture(name, text).",
+     "static": false,
+     "sig": "@TreeSitter.Capture.__to_string__() -> str"
+    },
+    {
+     "name": "index",
+     "params": [],
+     "returns": "int",
+     "doc": "The index of the name in Query.capture_names().",
+     "static": false,
+     "sig": "@TreeSitter.Capture.index() -> int"
+    },
+    {
+     "name": "node",
+     "params": [],
+     "returns": "Node",
+     "doc": "The captured node.",
+     "static": false,
+     "sig": "@TreeSitter.Capture.node() -> Node"
+    },
+    {
+     "name": "text",
+     "params": [],
+     "returns": "str",
+     "doc": "The text of the captured node.",
+     "static": false,
+     "sig": "@TreeSitter.Capture.text() -> str"
+    }
+   ],
+   "statics": [],
+   "constants": [],
+   "properties": []
+  },
+  {
+   "name": "Match",
+   "doc": "One match of a query pattern: its captures in pattern order.",
+   "parent": null,
+   "resource": true,
+   "constructor": {
+    "name": "Match",
+    "params": [],
+    "returns": "Match",
+    "doc": "A Match comes from Query.matches().",
+    "static": false,
+    "sig": "@TreeSitter.Match() -> Match"
+   },
+   "methods": [
+    {
+     "name": "close",
+     "params": [],
+     "returns": "None",
+     "doc": "Release the resource now. Safe to call twice.",
+     "static": false,
+     "sig": "@TreeSitter.Match.close() -> None"
+    },
+    {
+     "name": "closed",
+     "params": [],
+     "returns": "bool",
+     "doc": "True once the resource was released.",
+     "static": false,
+     "sig": "@TreeSitter.Match.closed() -> bool"
+    },
+    {
+     "name": "pattern",
+     "params": [],
+     "returns": "int",
+     "doc": "The index of the pattern that matched (0 for the first in the query text).",
+     "static": false,
+     "sig": "@TreeSitter.Match.pattern() -> int"
+    },
+    {
+     "name": "captures",
+     "params": [],
+     "returns": "list[Capture]",
+     "doc": "The captures of the match.",
+     "static": false,
+     "sig": "@TreeSitter.Match.captures() -> list[Capture]"
+    },
+    {
+     "name": "capture",
+     "params": [
+      {
+       "name": "name",
+       "type": "str",
+       "optional": false
+      }
+     ],
+     "returns": "Node | None",
+     "doc": "The first node captured under name (without @), None when this match has none. KeyError for a name the query does not use.",
+     "static": false,
+     "sig": "@TreeSitter.Match.capture(name: str) -> Node | None"
+    },
+    {
+     "name": "has_capture",
+     "params": [
+      {
+       "name": "name",
+       "type": "str",
+       "optional": false
+      }
+     ],
+     "returns": "bool",
+     "doc": "True when this match captured a node under name.",
+     "static": false,
+     "sig": "@TreeSitter.Match.has_capture(name: str) -> bool"
+    },
+    {
+     "name": "require_capture",
+     "params": [
+      {
+       "name": "name",
+       "type": "str",
+       "optional": false
+      }
+     ],
+     "returns": "Node",
+     "doc": "The first node captured under name; ValueError when this match has none.",
+     "static": false,
+     "sig": "@TreeSitter.Match.require_capture(name: str) -> Node"
+    },
+    {
+     "name": "nodes",
+     "params": [
+      {
+       "name": "name",
+       "type": "str",
+       "optional": false
+      }
+     ],
+     "returns": "list[Node]",
+     "doc": "All nodes captured under name (a quantified capture has several).",
+     "static": false,
+     "sig": "@TreeSitter.Match.nodes(name: str) -> list[Node]"
+    }
+   ],
+   "statics": [],
+   "constants": [],
+   "properties": []
+  }
+ ]
+}

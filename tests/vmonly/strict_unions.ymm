@@ -1,0 +1,21 @@
+#mode=strict
+~ the union results (Node | None) need the VM today: strict native refuses a variable of type "library class | None"
+import TreeSitter
+
+define function main() -> None: {
+   let const lang := TreeSitter.Language("c")
+   let const t := TreeSitter.Parser(lang).parse("int add(int a) { return a; }\nint z;\n")
+   let const root := t.root_node()
+   let const first := root.named_child(0)
+   let const nxt: TreeSitter.Node | None = first.next_named_sibling()
+   if nxt is TreeSitter.Node as nn: { println(nn.type(), nn.start_row(), nn.text()) }
+   let const none: TreeSitter.Node | None = root.parent()
+   println(none === None)
+   let const decl: TreeSitter.Node | None = first.child_by_field("declarator")
+   if decl is TreeSitter.Node as dn: { println(dn.text(), dn.field_name_of_child(0)) }
+   let const q := TreeSitter.Query(lang, "(function_definition declarator: (function_declarator declarator: (identifier) @name)) @fn")
+   for const m in q.matches(root) do: {
+      let const n: TreeSitter.Node | None = m.capture("name")
+      if n is TreeSitter.Node as nm: { println(nm.text()) }
+   }
+}

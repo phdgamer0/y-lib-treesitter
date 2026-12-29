@@ -1,0 +1,62 @@
+#mode=strict
+import TreeSitter
+
+define function count_nodes(const n: TreeSitter.Node) -> int: {
+   let total: int = 1
+   for const c in n.named_children() do: { total += count_nodes(c) }
+   return total
+}
+
+define function captured(const q: TreeSitter.Query, const root: TreeSitter.Node) -> list[str]: {
+   let out: list[str] = []
+   for const c in q.captures(root) do: { out.append(c.name() + "=" + c.text()) }
+   return out
+}
+
+define function outline(const root: TreeSitter.Node) -> list[str]: {
+   let out: list[str] = []
+   let const cur := root.walk()
+   if not cur.goto_first_child(): { return out }
+   let more: bool = true
+   while more do: {
+      let const n := cur.node()
+      out.append(string(cur.depth()) + " " + n.type() + " " + string(n.start_row()))
+      more = cur.goto_next_sibling()
+   }
+   return out
+}
+
+define function main() -> None: {
+   let const lang := TreeSitter.Language("c")
+   let const p := TreeSitter.Parser(lang)
+   let const src: str = "int add(int a, int b) { return a + b; }\nint main(void) { return add(1, 2); }\n"
+   let const t := p.parse(src)
+   let const root := t.root_node()
+   println(lang.name(), root.type(), root.child_count(), root.named_child_count(), t.has_error(), count_nodes(root))
+   let const first := root.named_child(0)
+   println(first.type(), first.start_point(), first.end_point(), first.start_byte(), first.end_byte())
+   println(first.has_field("declarator"), first.has_field("body"), first.require_field("declarator").text(), first.has_parent(), root.has_parent())
+   println(first.require_parent().type(), first.equals(root.child(0)), first.equals(root.child(1)), first.descendant_for_byte_range(4, 7).text())
+   let const q := TreeSitter.Query(lang, "(call_expression function: (identifier) @fn arguments: (argument_list (number_literal) @arg)) (function_definition declarator: (function_declarator declarator: (identifier) @def (#match? @def \"^a\")))")
+   println(q.pattern_count(), q.capture_names(), captured(q, root))
+   for const m in q.matches(root) do: {
+      if m.has_capture("fn"): { println("match", m.pattern(), m.require_capture("fn").text(), length(m.nodes("arg"))) }
+   }
+   println(outline(root))
+   let const t2 := p.reparse(t, 19, 20, "x")
+   println(t2.text()[:30], t2.sexp() === t.sexp(), t2.changed_ranges(), t2.root_node().text() === t2.text())
+   try: {
+      println(first.require_field("nothing"))
+   } catch KeyError as e do: { println("KeyError:", e.message) }
+   try: {
+      println(root.require_parent())
+   } catch ValueError as e do: { println("ValueError:", e.message) }
+   try: {
+      let const bad := TreeSitter.Language("no-such-grammar")
+      println(bad.name())
+   } catch FileNotFoundError as e do: { println("FileNotFoundError:", e.message[:40]) }
+   try: {
+      let const bq := TreeSitter.Query(lang, "(function_definition")
+      println(bq.pattern_count())
+   } catch ValueError as e do: { println("ValueError:", e.message) }
+}
