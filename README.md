@@ -40,3 +40,14 @@ Prints `{ return a + b; }` and `["add"]`.
 Limits: a text over 2 GiB is refused (tree-sitter offsets are 32 bit); included ranges (injections), parse timeouts and `#set!` properties are not exposed yet.
 
 Tests: `bash ../y-lib-kit/libtest.sh . ../y---lang` (`tests/abi.ymm` compiles a fake grammar with the C compiler to test the ABI error). On Windows the build of the library also builds the grammars the tests load (c, lua, markdown, markdown-inline) when `YLIB_TEST_GRAMMARS` is ON or the variable `CI` is set; the tests find them in their working folder. They also pass under AddressSanitizer.
+
+## Code of other projects
+
+On Windows the DLL contains these projects, linked statically. On Linux and macOS it links the tree-sitter and PCRE2 libraries of the system and contains none.
+
+- tree-sitter 0.27.3. MIT licence: [LICENSE](https://github.com/tree-sitter/tree-sitter/blob/v0.27.3/LICENSE).
+- PCRE2 10.50. BSD-3-Clause with the PCRE2 exception for binary redistribution: [LICENCE.md](https://github.com/PCRE2Project/pcre2/blob/pcre2-10.50/LICENCE.md).
+
+CMake downloads both from their releases and checks their SHA-256.
+
+When the tests are built on Windows (a CI machine, or `-DYLIB_TEST_GRAMMARS=ON`), CMake also builds the grammars tree-sitter-c 0.24.1, tree-sitter-lua 0.5.0 and tree-sitter-markdown 0.5.3 as separate DLLs in `tests/`. They are not part of the library. All three are under the MIT licence: [c](https://github.com/tree-sitter/tree-sitter-c/blob/v0.24.1/LICENSE), [lua](https://github.com/tree-sitter-grammars/tree-sitter-lua/blob/v0.5.0/LICENSE.md), [markdown](https://github.com/tree-sitter-grammars/tree-sitter-markdown/blob/v0.5.3/LICENSE).
