@@ -1,7 +1,7 @@
 {
  "name": "TreeSitter",
  "description": "Incremental parsing with tree-sitter: grammars, parsers, trees, nodes, cursors and queries.",
- "version": "0.1.0",
+ "version": "0.1.1",
  "kind": "cpp",
  "entry": "liby-treesitter.so",
  "abi": 5,

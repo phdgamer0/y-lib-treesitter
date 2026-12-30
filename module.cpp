@@ -466,7 +466,7 @@ CapH makeCap(const QueryP &q, const TreeP &t, const TSQueryCapture &c) {
 
 extern "C" void YlangLoadModule(std::shared_ptr<Env> env, const std::vector<std::string> &symbols) {
 	Module m(env, symbols, "TreeSitter", "Incremental parsing with tree-sitter: Language, Parser, Tree, Node, TreeCursor and Query.");
-	m.version("0.1.0");
+	m.version("0.1.1");
 
 	m.enumeration("SymbolType", "The kind of a grammar symbol (Language.symbol_type).", {{"REGULAR", TSSymbolTypeRegular}, {"ANONYMOUS", TSSymbolTypeAnonymous}, {"SUPERTYPE", TSSymbolTypeSupertype}, {"AUXILIARY", TSSymbolTypeAuxiliary}});
 	m.value("LANGUAGE_VERSION", Value::Int(TREE_SITTER_LANGUAGE_VERSION), "int", "The newest grammar ABI version this tree-sitter reads.");
