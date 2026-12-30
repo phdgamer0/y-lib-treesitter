@@ -18,5 +18,5 @@ define function main(): {
     let _out, _err, code = Process.run(cmd)
     println("compiled:", code)
     try: { TreeSitter.Language(file) } catch ValueError as e do: { println("ValueError:", e.message) }
-    try: { TreeSitter.Language(file, "other") } catch ValueError as e do: { println("ValueError:", e.message[:70]) }
+    try: { TreeSitter.Language(file, "other") } catch ValueError as e do: { println("ValueError:", e.message.replace(".dll", ".so")[:70]) }
 }

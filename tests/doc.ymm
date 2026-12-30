@@ -35,7 +35,7 @@ define function main(): {
     println("by path:", lua.name(), TreeSitter.parse("lua", "local x = 1").root_node().sexp())
     println("inline:", TreeSitter.Language("markdown-inline").name(), TreeSitter.parse("markdown", "# Title\n\ntext *em*\n").root_node().sexp())
     try: { TreeSitter.Language("no-such-grammar") } catch FileNotFoundError as e do: { println("FileNotFoundError:", e.message[:52]) }
-    try: { TreeSitter.Language("/nonexistent/dir/libtree-sitter-x" + ext) } catch FileNotFoundError as e do: { println("FileNotFoundError:", e.message) }
+    try: { TreeSitter.Language("/nonexistent/dir/libtree-sitter-x" + ext) } catch FileNotFoundError as e do: { println("FileNotFoundError:", e.message.replace(ext, ".so")) }
     try: { TreeSitter.Language(lua_path, "nothing") } catch ValueError as e do: { println("ValueError:", e.message[-72:]) }
     try: { TreeSitter.Language("c; rm -rf") } catch ValueError as e do: { println("ValueError:", e.message) }
     try: { TreeSitter.Language(lua_path, "bad name") } catch ValueError as e do: { println("ValueError:", e.message) }
