@@ -1,4 +1,5 @@
 import TreeSitter
+import System
 
 define function make_tree(text): {
     ~ the parser, the language object and the tree all die at the end of this function; the node keeps what it needs
@@ -16,6 +17,13 @@ define function early_exit(): {
 }
 
 define function main(): {
+    ~ the grammars of the system on Linux; on Windows the build puts them in the working folder
+    let ext = ".so"
+    let lua_path = "/usr/lib/libtree-sitter-lua.so"
+    if System.Platform() === "windows": {
+        ext = ".dll"
+        lua_path = "./libtree-sitter-lua.dll"
+    }
     println("module:", TreeSitter.LANGUAGE_VERSION >= TreeSitter.MIN_LANGUAGE_VERSION, "c" is in TreeSitter.Language.available(), "lua" is in TreeSitter.Language.available())
 
     ~ ---- languages
@@ -23,14 +31,14 @@ define function main(): {
     println("lang:", c.name(), c.abi_version(), c.symbol_count() > 100, c.symbol_id("function_definition", true) > 0, c.symbol_name(c.symbol_id("identifier", true)))
     println("fields:", "declarator" is in c.field_names(), "function_definition" is in c.node_kinds(), "{" is in c.node_kinds(false), "{" is in c.node_kinds())
     println("symbol type:", c.symbol_type(c.symbol_id("identifier", true)) === TreeSitter.SymbolType.REGULAR, c.symbol_type(c.symbol_id("{", false)) === TreeSitter.SymbolType.ANONYMOUS)
-    let lua = TreeSitter.Language("/usr/lib/libtree-sitter-lua.so")
+    let lua = TreeSitter.Language(lua_path)
     println("by path:", lua.name(), TreeSitter.parse("lua", "local x = 1").root_node().sexp())
     println("inline:", TreeSitter.Language("markdown-inline").name(), TreeSitter.parse("markdown", "# Title\n\ntext *em*\n").root_node().sexp())
     try: { TreeSitter.Language("no-such-grammar") } catch FileNotFoundError as e do: { println("FileNotFoundError:", e.message[:52]) }
-    try: { TreeSitter.Language("/nonexistent/dir/libtree-sitter-x.so") } catch FileNotFoundError as e do: { println("FileNotFoundError:", e.message) }
-    try: { TreeSitter.Language("/usr/lib/libtree-sitter.so", "nothing") } catch ValueError as e do: { println("ValueError:", e.message[-72:]) }
+    try: { TreeSitter.Language("/nonexistent/dir/libtree-sitter-x" + ext) } catch FileNotFoundError as e do: { println("FileNotFoundError:", e.message) }
+    try: { TreeSitter.Language(lua_path, "nothing") } catch ValueError as e do: { println("ValueError:", e.message[-72:]) }
     try: { TreeSitter.Language("c; rm -rf") } catch ValueError as e do: { println("ValueError:", e.message) }
-    try: { TreeSitter.Language("/usr/lib/libtree-sitter-lua.so", "bad name") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { TreeSitter.Language(lua_path, "bad name") } catch ValueError as e do: { println("ValueError:", e.message) }
 
     ~ ---- parse, nodes
     let p = TreeSitter.Parser(c)

@@ -1,13 +1,22 @@
 import TreeSitter
 import Process
+import System
 
 ~ builds a one-function grammar library with the C compiler; its ABI version (99) is newer than this tree-sitter reads
 define function main(): {
-    let cc = Process.which("cc")
-    if cc === None: { cc = Process.which("gcc") }
-    if cc === None: { cc = Process.which("clang") }
-    let _out, _err, code = Process.run([cc, "-shared", "-fPIC", "-o", "./libfake_abi.so", "fake_abi.c"])
+    let file = "./libfake_abi.so"
+    let cmd = []
+    if System.Platform() === "windows": {
+        file = "./libfake_abi.dll"
+        cmd = [Process.which("cl"), "/nologo", "/LD", "fake_abi.c", "/Fe:libfake_abi.dll"]
+    } else: {
+        let cc = Process.which("cc")
+        if cc === None: { cc = Process.which("gcc") }
+        if cc === None: { cc = Process.which("clang") }
+        cmd = [cc, "-shared", "-fPIC", "-o", file, "fake_abi.c"]
+    }
+    let _out, _err, code = Process.run(cmd)
     println("compiled:", code)
-    try: { TreeSitter.Language("./libfake_abi.so") } catch ValueError as e do: { println("ValueError:", e.message) }
-    try: { TreeSitter.Language("./libfake_abi.so", "other") } catch ValueError as e do: { println("ValueError:", e.message[:70]) }
+    try: { TreeSitter.Language(file) } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { TreeSitter.Language(file, "other") } catch ValueError as e do: { println("ValueError:", e.message[:70]) }
 }

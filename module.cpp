@@ -7,9 +7,27 @@
 #include <cstring>
 #include <filesystem>
 #include <set>
+#include <sstream>
 #include <tree_sitter/api.h>
 #if defined(_WIN32)
-#include <windows.h>
+// declared as library_host.hpp does: windows.h would bring macros that clash with names of y--
+struct HINSTANCE__;
+extern "C" {
+__declspec(dllimport) HINSTANCE__ *__stdcall LoadLibraryW(const wchar_t *);
+__declspec(dllimport) int __stdcall FreeLibrary(HINSTANCE__ *);
+__declspec(dllimport) intptr_t(__stdcall *__stdcall GetProcAddress(HINSTANCE__ *, const char *))();
+__declspec(dllimport) unsigned long __stdcall GetLastError();
+}
+static void *dlopen(const char *file, int) { return LoadLibraryW(std::filesystem::u8path(file).c_str()); }
+static void *dlsym(void *h, const char *name) { return reinterpret_cast<void *>(GetProcAddress(static_cast<HINSTANCE__ *>(h), name)); }
+static int dlclose(void *h) { return !FreeLibrary(static_cast<HINSTANCE__ *>(h)); }
+static const char *dlerror() {
+	static thread_local std::string e;
+	e = "Windows error " + std::to_string(GetLastError());
+	return e.c_str();
+}
+#define RTLD_NOW 0
+#define RTLD_LOCAL 0
 #else
 #include <dlfcn.h>
 #endif
@@ -33,10 +51,8 @@ struct LangH {
 	const TSLanguage *lang = nullptr;
 	std::string name;
 	~LangH() {
-#if !defined(_WIN32)
 		if (dl)
 			dlclose(dl);
-#endif
 	}
 };
 using LangP = std::shared_ptr<LangH>;
@@ -173,9 +189,10 @@ std::string baseName(const std::string &path) {
 
 LangP loadLanguage(const std::string &source, const std::string &grammar, const std::string &fn, int l, int c) {
 #if defined(_WIN32)
-	throw ValueError(fn + ": loading grammars is not supported on Windows yet", l, c);
+	bool isPath = source.find_first_of("/\\") != std::string::npos || source.find(LIBEXT) != std::string::npos;
 #else
 	bool isPath = source.find('/') != std::string::npos || source.find(LIBEXT) != std::string::npos;
+#endif
 	std::string file = isPath ? source : std::string("libtree-sitter-") + source + LIBEXT;
 	std::string name = !grammar.empty() ? grammar : isPath ? baseName(source) : source;
 	if (isPath && !std::filesystem::exists(source))
@@ -216,14 +233,23 @@ LangP loadLanguage(const std::string &source, const std::string &grammar, const 
 	h->lang = lang;
 	h->name = name;
 	return h;
-#endif
 }
 
 std::vector<std::string> availableGrammars() {
 	std::set<std::string> found;
+#if defined(_WIN32)
+	std::vector<std::string> dirs{"."}; // what LoadLibrary searches: the working folder and PATH
+	const char *path = std::getenv("PATH");
+	for (std::stringstream in(path ? path : ""); in;) {
+		std::string d;
+		if (std::getline(in, d, ';') && !d.empty())
+			dirs.push_back(d);
+	}
+#else
 	const char *dirs[] = {"/usr/lib", "/usr/lib64", "/usr/local/lib", "/usr/lib/x86_64-linux-gnu", "/usr/lib/aarch64-linux-gnu", "/opt/homebrew/lib", "/usr/local/opt/tree-sitter/lib"};
+#endif
 	std::string ext = LIBEXT;
-	for (const char *d : dirs) {
+	for (const auto &d : dirs) {
 		std::error_code ec;
 		for (std::filesystem::directory_iterator it(d, ec), end; !ec && it != end; it.increment(ec)) {
 			std::string f = it->path().filename().string();
